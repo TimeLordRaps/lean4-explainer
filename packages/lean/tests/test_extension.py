@@ -226,7 +226,7 @@ def test_cache_only_rendering_never_runs_a_cache_miss(tmp_path, monkeypatch):
     assert any("1 cache misses left UNKNOWN" in line for line in summary.extension_lines)
 
 
-def test_a_clean_process_with_lean_errors_or_a_missing_constant_is_not_cached(tmp_path, monkeypatch):
+def test_a_clean_process_whose_imports_did_not_resolve_is_not_cached(tmp_path, monkeypatch):
     tc = runner.Toolchain(("lean",), None, "Lean (version 9.9)", "x")
     monkeypatch.setattr(runner, "find_toolchain", lambda root, project="": tc)
     calls = []
@@ -246,6 +246,65 @@ def test_a_clean_process_with_lean_errors_or_a_missing_constant_is_not_cached(tm
     assert calls == ["Demo.lean", "Demo.lean"]
     assert any("1 files elaborated, 0 from cache" in line for line in first.extension_lines)
     assert any("1 files elaborated, 0 from cache" in line for line in second.extension_lines)
+
+
+def test_a_missing_constant_is_a_content_stable_answer_and_is_cached(tmp_path, monkeypatch):
+    tc = runner.Toolchain(("lean",), None, "Lean (version 9.9)", "x")
+    monkeypatch.setattr(runner, "find_toolchain", lambda root, project="": tc)
+    calls = []
+
+    def probe(tc, path, names, timeout, *bounds):
+        calls.append(path.name)
+        return 0, (
+            '{"kind":"decl","name":"Demo.add_zero\'","axioms":[]}\n'
+            '{"kind":"decl","name":"Demo.plain","axioms":null}\n'
+        ), ""
+
+    monkeypatch.setattr(runner, "run_probe", probe)
+
+    first, _ = _site(tmp_path, SAMPLE)
+    second, out = _site(tmp_path, SAMPLE)
+
+    assert calls == ["Demo.lean"]
+    assert any("1 files elaborated, 0 from cache" in line for line in first.extension_lines)
+    assert any("0 files elaborated, 1 from cache" in line for line in second.extension_lines)
+    assert "trust unknown: Lean has no constant by this name" in (out / "Demo.lean.html").read_text(encoding="utf-8")
+
+
+def test_errors_after_the_imports_resolved_are_a_content_stable_answer_and_are_cached(tmp_path, monkeypatch):
+    tc = runner.Toolchain(("lean",), None, "Lean (version 9.9)", "x")
+    monkeypatch.setattr(runner, "find_toolchain", lambda root, project="": tc)
+    calls = []
+
+    def probe(tc, path, names, timeout, *bounds):
+        calls.append(path.name)
+        return 0, (
+            '{"kind":"message","severity":"error","line":28,"text":"unsolved goals"}\n'
+            '{"kind":"decl","name":"Demo.plain","axioms":[]}\n'
+        ), ""
+
+    monkeypatch.setattr(runner, "run_probe", probe)
+
+    first, _ = _site(tmp_path, SAMPLE)
+    second, out = _site(tmp_path, SAMPLE)
+
+    assert calls == ["Demo.lean"]
+    assert any("0 files elaborated, 1 from cache" in line for line in second.extension_lines)
+    assert "Lean reported 1 error(s) in this file" in (out / "Demo.lean.html").read_text(encoding="utf-8")
+
+
+def test_a_result_that_checked_nothing_is_reusable_only_without_errors():
+    steps = (facts.Step(3, 2, "simp", ("⊢ p",), ()),)
+    clean = facts.FileFacts("ok", decls=(facts.DeclFacts("a", 1, None),))
+    unresolved = facts.FileFacts("ok", errors=("line 1: unknown module prefix",), decls=(facts.DeclFacts("a", 1, None),))
+    stepped = facts.FileFacts("ok", errors=("line 9: unsolved goals",), decls=(facts.DeclFacts("a", 1, None, steps),))
+    answered = facts.FileFacts("ok", errors=("line 9: unsolved goals",), decls=(facts.DeclFacts("a", 1, ("propext",)),))
+
+    assert extension._reusable(clean)
+    assert not extension._reusable(unresolved)
+    assert extension._reusable(stepped)
+    assert extension._reusable(answered)
+    assert not extension._reusable(facts.FileFacts("failed", "timed out after 300s"))
 
 
 @needs_lean

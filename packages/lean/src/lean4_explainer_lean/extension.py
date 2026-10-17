@@ -332,8 +332,16 @@ def _write_cached(path: Path, result: F.FileFacts) -> None:
 
 
 def _reusable(result: F.FileFacts) -> bool:
-    """A cache hit must prove the file and every requested constant elaborated cleanly."""
-    return result.status == "ok" and not result.errors and all(decl.axioms is not None for decl in result.decls)
+    """A cache hit must be content-stable: Lean got past the file's header, so its answers depend only on the keyed inputs.
+
+    A constant Lean does not have is such an answer (the name the text scan found is simply not a constant), and so are
+    errors in a body whose imports resolved. An import that did not resolve (a dependency that is not built) prints an
+    error and checks nothing, and a rerun after the build would answer differently, so that result is never kept."""
+    if result.status != "ok":
+        return False
+    if not result.errors:
+        return True
+    return any(decl.axioms is not None or decl.steps for decl in result.decls)
 
 
 def _manifest(project: Path | None) -> bytes:
