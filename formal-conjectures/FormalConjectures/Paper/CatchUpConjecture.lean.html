@@ -39,6 +39,7 @@ ending with scores <code>(5,5)</code>.</p><h4>References</h4><p>A. Isaksen, M. I
 <ol class="decls" data-filter-rows>
 <li id=L59><b>inductive</b> <code>CatchUp.Player</code> <span class="title">An arbitrary two elements type indexing the players in the Catch-Up game</span> <small>line 59</small> <a class="src" href="https://github.com/google-deepmind/formal-conjectures/blob/1646ca16afd6cc7a693d3bdc9f066c4d3cc01a89/FormalConjectures/Paper/CatchUpConjecture.lean#L59">source</a>
 <section class="source-doc" aria-label="Source documentation"><p class="layer-label">Source documentation</p><div class="doc"><p>An arbitrary two elements type indexing the players in the Catch-Up game.</p></div></section>
+<p><span class="trust trust-none">no axioms</span> <a class="trust-more" href="../../trust.html#badges">what this means</a></p>
 <pre>inductive Player
   | p1
   | p2
@@ -48,6 +49,7 @@ deriving DecidableEq, Repr
 </li>
 <li id=L65><b>def</b> <code>CatchUp.Player.other</code> <span class="title">Returns the other player</span> <small>line 65</small> <a class="src" href="https://github.com/google-deepmind/formal-conjectures/blob/1646ca16afd6cc7a693d3bdc9f066c4d3cc01a89/FormalConjectures/Paper/CatchUpConjecture.lean#L65">source</a>
 <section class="source-doc" aria-label="Source documentation"><p class="layer-label">Source documentation</p><div class="doc"><p>Returns the other player.</p></div></section>
+<p><span class="trust trust-none">no axioms</span> <a class="trust-more" href="../../trust.html#badges">what this means</a></p><p class="refs">Statement uses: <a href="CatchUpConjecture.lean.html#L59">CatchUp.Player</a></p><p class="refs">Proof uses: <code>CatchUp.Player.other.match_1</code>, <code>Unit</code>, <code>CatchUp.Player.p2</code>, <code>CatchUp.Player.p1</code></p>
 <pre>def Player.other : Player → Player
   | p1 =&gt; p2
   | p2 =&gt; p1
@@ -57,6 +59,7 @@ deriving DecidableEq, Repr
 </li>
 <li id=L70><b>inductive</b> <code>CatchUp.Outcome</code> <span class="title">The possible outcomes of a Catch-Up game</span> <small>line 70</small> <a class="src" href="https://github.com/google-deepmind/formal-conjectures/blob/1646ca16afd6cc7a693d3bdc9f066c4d3cc01a89/FormalConjectures/Paper/CatchUpConjecture.lean#L70">source</a>
 <section class="source-doc" aria-label="Source documentation"><p class="layer-label">Source documentation</p><div class="doc"><p>The possible outcomes of a Catch-Up game.</p></div></section>
+<p><span class="trust trust-none">no axioms</span> <a class="trust-more" href="../../trust.html#badges">what this means</a></p>
 <pre>inductive Outcome
   | win
   | loss
@@ -67,6 +70,7 @@ deriving DecidableEq, Repr
 </li>
 <li id=L77><b>def</b> <code>CatchUp.Outcome.neg</code> <span class="title">Negates an outcome, swapping win and loss</span> <small>line 77</small> <a class="src" href="https://github.com/google-deepmind/formal-conjectures/blob/1646ca16afd6cc7a693d3bdc9f066c4d3cc01a89/FormalConjectures/Paper/CatchUpConjecture.lean#L77">source</a>
 <section class="source-doc" aria-label="Source documentation"><p class="layer-label">Source documentation</p><div class="doc"><p>Negates an outcome, swapping win and loss. Used when switching player perspectives.</p></div></section>
+<p><span class="trust trust-none">no axioms</span> <a class="trust-more" href="../../trust.html#badges">what this means</a></p><p class="refs">Statement uses: <a href="CatchUpConjecture.lean.html#L70">CatchUp.Outcome</a></p><p class="refs">Proof uses: <code>CatchUp.Outcome.neg.match_1</code>, <code>Unit</code>, <code>CatchUp.Outcome.loss</code>, <code>CatchUp.Outcome.win</code>, <code>CatchUp.Outcome.draw</code></p>
 <pre>def Outcome.neg : Outcome → Outcome
   | win =&gt; loss
   | loss =&gt; win
@@ -81,6 +85,7 @@ Win &gt; Draw &gt; Loss.
 <li id=L86><b>def</b> <code>CatchUp.Outcome.best</code> <span class="title">Computes the best outcome for the current player from a list of possible outcomes</span> <small>line 86</small> <a class="src" href="https://github.com/google-deepmind/formal-conjectures/blob/1646ca16afd6cc7a693d3bdc9f066c4d3cc01a89/FormalConjectures/Paper/CatchUpConjecture.lean#L86">source</a>
 <section class="source-doc" aria-label="Source documentation"><p class="layer-label">Source documentation</p><div class="doc"><p>Computes the best outcome for the current player from a list of possible outcomes.
 Win &gt; Draw &gt; Loss.</p></div></section>
+<p><span class="trust trust-standard">standard axioms: propext</span> <a class="trust-more" href="../../trust.html#badges">what this means</a></p><p class="refs">Statement uses: <code>List</code>, <a href="CatchUpConjecture.lean.html#L70">CatchUp.Outcome</a></p><p class="refs">Proof uses: <code>List.foldl</code>, <code>CatchUp.Outcome.best.match_1</code>, <code>CatchUp.Outcome.win</code>, <code>CatchUp.Outcome.draw</code>, <code>CatchUp.Outcome.loss</code></p>
 <pre>def Outcome.best (os : List Outcome) : Outcome :=
 …</pre>
 <p class="refs">Mentions: <a href="CatchUpConjecture.lean.html#L70">CatchUp.Outcome</a></p>
@@ -92,6 +97,8 @@ where the rules force exactly one pick and then the turn passes.</li></ul><p>The
 the current player chooses one number <code>x</code>; if they are still strictly behind after taking it, they must
 continue the same turn (so the recursive call keeps the same “current player”);
 once they catch up (score ≥ opponent), the turn ends and we swap players.</p></div></section>
+<p><span class="trust trust-standard">standard axioms: Classical.choice, Quot.sound, propext</span> <a class="trust-more" href="../../trust.html#badges">what this means</a></p><p class="refs">Statement uses: <code>Finset</code>, <code>Nat</code>, <code>Bool</code>, <a href="CatchUpConjecture.lean.html#L70">CatchUp.Outcome</a></p><p class="refs">Proof uses: <code>PSigma.mk</code>, <code>PSigma</code></p><p class="refs muted">1 instances, coercions and auxiliary constants left out.</p>
+<details class="trace trace-lazy" data-trace-src="../../_traces/4c6f1c36bc8f9e8d80dd.json.gz" data-trace-key="116:CatchUp.valueAux"><summary>Tactic trace: 2 steps</summary><p class="trace-loading muted">Open to load the checked before-and-after goal states.</p></details>
 <pre>noncomputable def valueAux (remaining : Finset ℕ) (s_me s_opp : ℕ) (isFirstMove : Bool) : Outcome :=
 …</pre>
 <p class="refs">Mentions: <a href="CatchUpConjecture.lean.html#L70">CatchUp.Outcome</a></p>
@@ -99,6 +106,7 @@ once they catch up (score ≥ opponent), the turn ends and we swap players.</p><
 <li id=L173><b>def</b> <code>CatchUp.value</code> <span class="title">Public API: The game-theoretic value of Catch-Up on the set <code>S</code>, assuming optimal play</span> <small>line 173</small> <a class="src" href="https://github.com/google-deepmind/formal-conjectures/blob/1646ca16afd6cc7a693d3bdc9f066c4d3cc01a89/FormalConjectures/Paper/CatchUpConjecture.lean#L173">source</a>
 <section class="source-doc" aria-label="Source documentation"><p class="layer-label">Source documentation</p><div class="doc"><p>Public API: The game-theoretic value of Catch-Up on the set <code>S</code>, assuming optimal play.
 Returns <code>.win</code> if player 1 wins, <code>.loss</code> if player 2 wins, <code>.draw</code> if the game is tied.</p></div></section>
+<p><span class="trust trust-standard">standard axioms: Classical.choice, Quot.sound, propext</span> <a class="trust-more" href="../../trust.html#badges">what this means</a></p><p class="refs">Statement uses: <code>Finset</code>, <code>Nat</code>, <a href="CatchUpConjecture.lean.html#L70">CatchUp.Outcome</a></p><p class="refs">Proof uses: <a href="CatchUpConjecture.lean.html#L116">CatchUp.valueAux</a>, <code>OfNat.ofNat</code>, <code>Bool.true</code></p><p class="refs muted">1 instances, coercions and auxiliary constants left out.</p>
 <pre>noncomputable def value (S : Finset ℕ) : Outcome :=
 …</pre>
 <p class="refs">Mentions: <a href="CatchUpConjecture.lean.html#L70">CatchUp.Outcome</a></p>
@@ -107,6 +115,8 @@ Returns <code>.win</code> if player 1 wins, <code>.loss</code> if player 2 wins,
 <section class="source-doc" aria-label="Source documentation"><p class="layer-label">Source documentation</p><div class="doc"><p>Let <span class="tex">$T_N = \sum_{k=1}^{N} k = \frac{N(N+1)}{2}$</span>.
 If <span class="tex">$T_N$</span> is even (equivalently <span class="tex">$N \equiv 0 \pmod 4$</span> or <span class="tex">$N \equiv 3 \pmod 4$</span>),
 then under optimal play the game <code>Catch-Up($\{1, \ldots, N\}$)</code> ends in a draw.</p></div></section>
+<p><span class="trust trust-sorry">depends on sorry</span> <a class="trust-more" href="../../trust.html#badges">what this means</a></p><p class="refs">Statement uses: <code>Nat</code>, <code>Even</code>, <code>HDiv.hDiv</code>, <code>HMul.hMul</code>, <code>HAdd.hAdd</code>, <code>OfNat.ofNat</code>, <code>Eq</code>, <a href="CatchUpConjecture.lean.html#L70">CatchUp.Outcome</a>, <a href="CatchUpConjecture.lean.html#L173">CatchUp.value</a>, <code>Finset.Icc</code>, <code>CatchUp.Outcome.draw</code></p><p class="refs">Proof uses: <code>sorryAx</code>, <code>Lean.Name</code>, <code>Bool.false</code>, <code>Lean.Name.num</code>, <code>Lean.Name.str</code>, <code>Lean.Name.anonymous</code></p><p class="refs muted">18 instances, coercions and auxiliary constants left out.</p>
+<details class="trace trace-lazy" data-trace-src="../../_traces/4c6f1c36bc8f9e8d80dd.json.gz" data-trace-key="182:CatchUp.value_of_even_mul_succ_self_div_two"><summary>Tactic trace: 1 steps</summary><p class="trace-loading muted">Open to load the checked before-and-after goal states.</p></details>
 <pre>theorem value_of_even_mul_succ_self_div_two
     (N : ℕ) (h_even : Even (N * (N + 1) / 2)) :
     value (.Icc 1 N) = .draw := by
