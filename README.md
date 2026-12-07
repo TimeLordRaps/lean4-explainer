@@ -162,3 +162,5 @@ Two of the example projects are tutorials, so you can read them here and then do
 The complete manual, with every setting and the exact rules for L4DEL, is in [docs/REFERENCE.md](docs/REFERENCE.md). Each extension has its own README in `packages/`.
 
 Licensed under Apache-2.0. The example projects keep their own licenses, shown on the site next to each one.
+
+[![Sponsor TimeLordRaps](https://img.shields.io/badge/Sponsor-TimeLordRaps-ea4aaa?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/TimeLordRaps)
