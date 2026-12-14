@@ -75,7 +75,7 @@ class LeanExtension(Extension):
         return ParseResult({head.index: 1 for head in view.heads})  # a marker, so the render hooks run for every declaration
 
     def index_file(self, path, declarations, diagnostics):
-        return tuple((d.name, d.line) for d in declarations if "(" not in d.name)
+        return tuple((d.name, d.line) for d in declarations if not d.name.endswith(")"))
 
     def fingerprint(self, options: Mapping[str, Any]) -> str:
         return f"{self.name}:{self.version}:{runner.probe_digest()}:{options.get('lean_steps', _DEFAULT_STEPS)}"

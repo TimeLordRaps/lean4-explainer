@@ -260,3 +260,17 @@ def test_a_probe_that_times_out_is_stopped_with_every_process_it_started(tmp_pat
     while _alive(grandchild) and time.monotonic() < deadline:
         time.sleep(0.2)
     assert not _alive(grandchild), f"process {grandchild} outlived the timeout"
+
+
+@needs_lean
+def test_quoted_names_reach_the_kernel_even_with_parentheses(tmp_path):
+    source = """\
+namespace «Test space»
+theorem «sorry (a.b)» : True := trivial
+end «Test space»
+"""
+    _, out = _site(tmp_path, source)
+    record = json.loads((out / "trust.json").read_text(encoding="utf-8"))
+    assert record["declarations"]["kernel_checked"] == 1
+    page = (out / "Demo.lean.html").read_text(encoding="utf-8")
+    assert "«Test space».«sorry (a.b)»" in page and "no axioms" in page

@@ -19,7 +19,7 @@ def notes_of(decl: Declaration) -> L4Notes:
 
 
 def annotation_state(decl: Declaration) -> str:
-    if "(" in decl.name:
+    if decl.name.endswith(")"):
         return "anonymous"
     notes = notes_of(decl)
     if any(d.severity == "error" for d in notes.diagnostics):

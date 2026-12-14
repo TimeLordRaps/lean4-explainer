@@ -19,6 +19,39 @@ def test_namespace_end_restores_scope():
     assert names(text) == ["t"]
 
 
+def test_quoted_parts_in_names_and_namespaces_keep_spaces_and_punctuation():
+    text = """\
+namespace Foo.«a b»
+def Bar.«a.b : (x) [y] {z} |».last (n : Nat) := n
+theorem «a b» : True := trivial
+end Foo.«a b»
+def Foo.«bar baz» := 1
+"""
+    found = declarations(text)
+    assert [d.name for d in found] == ["Foo.«a b».Bar.«a.b : (x) [y] {z} |».last", "Foo.«a b».«a b»", "Foo.«bar baz»"]
+    assert found[0].code_digest and found[0].header_digest
+
+
+def test_quoted_names_do_not_start_comments_strings_or_proofs():
+    text = """\
+/-- A doc. -/
+theorem «-- /- " sorry where :=»
+    : True := by
+  trivial
+theorem «sorry» : True := by sorry
+"""
+    first, second = declarations(text)
+    assert first.name == '«-- /- " sorry where :=»'
+    assert not first.has_sorry
+    assert first.statement.endswith("\n    : True := by\n…")
+    assert second.name == "«sorry»" and second.has_sorry
+
+
+def test_quoted_module_parts_stay_together_in_an_import_list():
+    text = "import Foo.«bar baz» «A -- B».C D -- ignored\n"
+    assert parse_source(text, "x.lean").imports == ("Foo.«bar baz»", "«A -- B».C", "D")
+
+
 def test_attributes_and_modifiers_are_skipped():
     text = "@[simp] private theorem t : True := trivial\n@[simp]\nlemma u : True := trivial\n"
     assert names(text) == ["t", "u"]

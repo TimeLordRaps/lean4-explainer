@@ -29,6 +29,13 @@ DECLARATION_KINDS = (
     "example",
 )
 
+# A quoted part can contain spaces, dots, delimiters and even comment openers.
+# Keep its original spelling for the declaration index and the extensions.
+_QUOTED_PART = re.compile(r"«[^»\n]*»")
+_PART = rf"(?:{_QUOTED_PART.pattern}|[^\s:(){{}}\[\]|.«»]+)"
+_NAME = re.compile(rf"{_PART}(?:\.{_PART})*")
+
+
 @lru_cache(maxsize=16)
 def _decl_re(extra_kinds: tuple[str, ...] = ()) -> re.Pattern[str]:
     kinds = "|".join(re.escape(kind) for kind in (*DECLARATION_KINDS, *extra_kinds))
@@ -36,9 +43,9 @@ def _decl_re(extra_kinds: tuple[str, ...] = ()) -> re.Pattern[str]:
         r"^(?:@\[[^\]]*\]\s*)?"
         r"(?:(?:private|protected|noncomputable|partial|unsafe|nonrec)\s+)*"
         r"(?P<kind>class[ \t]+inductive|" + kinds + r")\b"  # before `class`, or a class inductive's name is lost
-        r"(?:[ \t]+(?P<name>[^\s:(){}\[\]|]+))?"
+        rf"(?:[ \t]+(?P<name>{_NAME.pattern}))?"
     )
-_NAMESPACE_RE = re.compile(r"^namespace[ \t]+(?P<name>\S+)")
+_NAMESPACE_RE = re.compile(rf"^namespace[ \t]+(?P<name>{_NAME.pattern})")
 _SECTION_RE = re.compile(r"^(?:noncomputable[ \t]+)?section\b")
 _END_RE = re.compile(r"^end\b")
 # `import A B`, and the module system's `public import A`, `meta import A`, `import all A`
@@ -46,7 +53,7 @@ _IMPORT_RE = re.compile(r"^(?:(?:public|private|meta)[ \t]+)*import[ \t]+(?:all[
 _HEADER_RE = re.compile(r"^(?:module|prelude)[ \t]*$")
 _SORRY_RE = re.compile(r"\bsorry\b")
 _STATEMENT_END_RE = re.compile(r":=|\bwhere\b")
-_TOKEN_RE = re.compile(r"/-|--|\"|'")
+_TOKEN_RE = re.compile(rf"/-|--|\"|'|{_QUOTED_PART.pattern}")
 _BLOCK_TOKEN_RE = re.compile(r"/-|-/")
 _STRING_BODY_RE = re.compile(r'(?:\\.|[^"\\])*"', re.DOTALL)
 _CHAR_LITERAL_RE = re.compile(r"'(?:\\.|[^'\\\n])'")
@@ -145,7 +152,7 @@ def parse_source(
     for line in code:
         match = _IMPORT_RE.match(line)
         if match:
-            imports.extend(match["names"].split())  # comments are already blanked out of `code`
+            imports.extend(_NAME.findall(match["names"]))  # comments are already blanked out of `code`
     imports = list(dict.fromkeys(imports))
     import_only = bool(imports) and all(not line.strip() or _IMPORT_RE.match(line) or _HEADER_RE.match(line) for line in code)
 
@@ -162,7 +169,7 @@ def parse_source(
                 payloads[ext.name] = dict(result.by_head)
                 file_diagnostics[ext.name] = tuple(result.diagnostics)
     boundaries = [k for k, line in enumerate(code) if line[:1] not in _INDENTED and _BOUNDARY_RE.match(line)]
-    sorry_lines = [k for k, line in enumerate(code) if "sorry" in line and _SORRY_RE.search(line)]
+    sorry_lines = [k for k, line in enumerate(code) if "sorry" in line and _SORRY_RE.search(_outside_quotes(line))]
     declarations = []
     for (index, kind, name), bound in zip(heads, bounds):
         leading, plain = _leading_comments(index, code, ending, hidden)
@@ -228,6 +235,7 @@ def _declaration_heads(code: list[str], extra_kinds: tuple[str, ...] = ()) -> li
             if scope:
                 scope.pop()
         elif decl:
+            # Consumers recognize anonymous labels by the final ")". A quoted identifier ends in "»".
             local = decl["name"] or f"({decl['kind']} at line {index + 1})"
             qualified = ".".join(part for part in [*scope, local] if part)
             heads.append((index, " ".join(decl["kind"].split()), qualified))
@@ -250,7 +258,10 @@ def _mask(text: str) -> tuple[str, list[_Comment]]:
         token_line = line + text.count("\n", pos, start)
         token = match.group()
 
-        if token == "/-":
+        if token.startswith("«"):
+            end = match.end()
+            pieces.append(token)
+        elif token == "/-":
             end, closed = _block_end(text, start)
             span = text[start:end]
             if span.startswith("/--"):
@@ -340,7 +351,7 @@ def _statement(source: list[str], code: list[str], index: int, bound: int) -> st
     limit = min(bound, index + _STATEMENT_MAX_LINES)
     end = limit - 1
     for k in range(index, limit):
-        if _STATEMENT_END_RE.search(code[k]):
+        if _STATEMENT_END_RE.search(_outside_quotes(code[k])):
             end = k
             break
     snippet = "\n".join(source[index : end + 1]).rstrip()
@@ -353,6 +364,11 @@ def _blank(span: str) -> str:
     return re.sub(r"[^\n]", " ", span)
 
 
+def _outside_quotes(text: str) -> str:
+    """Ignore syntax inside quoted names without changing offsets into the original text."""
+    return _QUOTED_PART.sub(lambda m: "_" * len(m[0]), text) if "«" in text else text
+
+
 _BOUNDARY_RE = re.compile(r"(?:end|namespace|section|noncomputable section|import)\b")
 
 
@@ -360,12 +376,12 @@ def _fingerprints(
     code: list[str], boundaries: list[int], index: int, bound: int, name: str
 ) -> tuple[int, int]:
     """Whitespace-insensitive digests of a declaration's code and of its header (before := or where)."""
-    if "(" in name:
+    if name.endswith(")"):
         return 0, 0
     at = bisect_right(boundaries, index)
     cut = boundaries[at] if at < len(boundaries) and boundaries[at] < bound else bound
     span = "\n".join(code[index:cut])
-    marker = _STATEMENT_END_RE.search(span)
+    marker = _STATEMENT_END_RE.search(_outside_quotes(span))
     header = span[: marker.start()] if marker else span
     return _digest(span), _digest(header)
 

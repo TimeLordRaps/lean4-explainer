@@ -41,7 +41,7 @@ __all__ = [
     "collect_tree",
 ]
 
-CACHE_FORMAT = 9
+CACHE_FORMAT = 10
 # Rendered-page compatibility is separate from the parsed-source cache. Increment this when
 # shared HTML changes so incremental builds rewrite pages without needlessly rescanning Lean.
 PAGE_FORMAT = 6
@@ -315,7 +315,7 @@ def check_tree(
 
 
 def _index_of(lean_file: LeanFile, sha: str, glossary: str = "all") -> FileIndex:
-    named = [decl for decl in lean_file.declarations if "(" not in decl.name]
+    named = [decl for decl in lean_file.declarations if not decl.name.endswith(")")]
     active = extensions()
     described = [
         decl for decl in named

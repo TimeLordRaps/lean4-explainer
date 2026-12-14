@@ -63,7 +63,7 @@ class EcosystemExtension(Extension):
         return None
 
     def index_file(self, path, declarations, diagnostics):
-        return tuple(S.Entry(d.name, d.line, d.code_digest, d.header_digest) for d in declarations if "(" not in d.name)
+        return tuple(S.Entry(d.name, d.line, d.code_digest, d.header_digest) for d in declarations if not d.name.endswith(")"))
 
     def fingerprint(self, options: Mapping[str, Any]) -> str:
         return f"{self.name}:{self.version}:{options.get('compare_to', '')}"

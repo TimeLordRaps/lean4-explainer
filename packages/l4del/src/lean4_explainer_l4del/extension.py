@@ -158,7 +158,7 @@ class L4delExtension(Extension):
         return ParseResult(payloads, diagnostics)
 
     def index_file(self, path: str, declarations: Sequence[Declaration], diagnostics: Sequence[Diagnostic]) -> FileSummary:
-        named = [decl for decl in declarations if "(" not in decl.name]
+        named = [decl for decl in declarations if not decl.name.endswith(")")]
         notes = tuple(
             Note(
                 name=decl.name,
